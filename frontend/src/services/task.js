@@ -1,53 +1,40 @@
 import api from './api.js'
-import { normalizeTask } from './project.js'
-
-const priorityMap = {
-  Low: 'low',
-  Medium: 'medium',
-  High: 'high',
-}
-
-const statusMap = {
-  'To Do': 'todo',
-  'In Progress': 'in_progress',
-  Done: 'completed',
-}
+import { endpoints } from './endpoints.js'
+import { normalizeTask, priorityToApi, statusToApi } from '../utils/mappers.js'
 
 export async function fetchDashboardOverview() {
-  const response = await api.get('/projects/stats/overview')
-  const { stats, tasks, tasksByUser } = response.data
+  const { data } = await api.get(endpoints.projects.statsOverview)
   return {
-    stats,
-    tasks: (tasks || []).map(normalizeTask),
-    tasksByUser: tasksByUser || [],
+    stats: data.stats,
+    tasks: (data.tasks || []).map(normalizeTask),
+    tasksByUser: data.tasksByUser || [],
   }
 }
 
 export async function createTask(projectId, payload) {
-  const body = {
+  const { data } = await api.post(endpoints.projects.tasks(projectId), {
     title: payload.title,
     description: payload.description,
     dueDate: payload.dueDate || null,
-    priority: priorityMap[payload.priority] || 'medium',
+    priority: priorityToApi[payload.priority] || 'medium',
     assignedTo: payload.assigneeId || null,
-  }
-  const response = await api.post(`/projects/${projectId}/tasks`, body)
-  return normalizeTask(response.data.task)
+  })
+  return normalizeTask(data.task)
 }
 
 export async function updateTask(taskId, payload) {
   const body = {}
-  if (payload.status) body.status = statusMap[payload.status] || payload.status
-  if (payload.priority) body.priority = priorityMap[payload.priority]
+  if (payload.status) body.status = statusToApi[payload.status]
+  if (payload.priority) body.priority = priorityToApi[payload.priority]
   if (payload.title !== undefined) body.title = payload.title
   if (payload.description !== undefined) body.description = payload.description
   if (payload.dueDate !== undefined) body.dueDate = payload.dueDate || null
   if (payload.assigneeId !== undefined) body.assignedTo = payload.assigneeId || null
 
-  const response = await api.put(`/projects/tasks/${taskId}`, body)
-  return normalizeTask(response.data.task)
+  const { data } = await api.put(endpoints.tasks.update(taskId), body)
+  return normalizeTask(data.task)
 }
 
 export async function deleteTask(taskId) {
-  await api.delete(`/projects/tasks/${taskId}`)
+  await api.delete(endpoints.tasks.delete(taskId))
 }

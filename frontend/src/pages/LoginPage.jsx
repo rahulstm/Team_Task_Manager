@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -15,8 +15,8 @@ export default function LoginPage() {
     try {
       await login(email, password)
       navigate('/')
-    } catch {
-      setError('Could not log in. Check your email and password.')
+    } catch (err) {
+      setError(err.userMessage || 'Could not log in. Check your email and password.')
     }
   }
 

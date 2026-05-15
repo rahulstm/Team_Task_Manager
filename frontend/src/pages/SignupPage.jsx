@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 
 export default function SignupPage() {
   const [name, setName] = useState('')
@@ -16,8 +16,8 @@ export default function SignupPage() {
     try {
       await signup(name, email, password)
       navigate('/')
-    } catch {
-      setError('Could not create your account. The email may already be in use.')
+    } catch (err) {
+      setError(err.userMessage || 'Could not create your account.')
     }
   }
 

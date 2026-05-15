@@ -1,21 +1,19 @@
 import { User } from '../models/index.js';
 import { hashPassword, comparePassword } from '../utils/hash.js';
 import { generateToken } from '../utils/jwt.js';
+import { send500 } from '../utils/errors.js';
 
 export const signup = async (req, res) => {
   try {
     const { firstName, lastName, email, password } = req.body;
 
-    // Check if user exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ message: 'Email already registered' });
     }
 
-    // Hash password
     const hashedPassword = await hashPassword(password);
 
-    // Create user (app accounts are members; project admins are assigned per project)
     const user = await User.create({
       firstName,
       lastName,
@@ -42,8 +40,7 @@ export const signup = async (req, res) => {
       token,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Signup error', error: error.message });
+    send500(res, 'Signup failed', error);
   }
 };
 
@@ -51,19 +48,16 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Find user
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(400).json({ message: 'Invalid email or password' });
     }
 
-    // Compare password
     const isPasswordValid = await comparePassword(password, user.password);
     if (!isPasswordValid) {
       return res.status(400).json({ message: 'Invalid email or password' });
     }
 
-    // Generate token
     const token = generateToken({
       id: user._id,
       email: user.email,
@@ -82,8 +76,7 @@ export const login = async (req, res) => {
       token,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Login error', error: error.message });
+    send500(res, 'Login failed', error);
   }
 };
 
@@ -102,7 +95,6 @@ export const getProfile = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error retrieving profile' });
+    send500(res, 'Could not load profile', error);
   }
 };

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchProjects } from '../services/project.js'
 import { fetchDashboardOverview } from '../services/task.js'
+import { priorityClass, statusClass } from '../utils/taskUi.js'
 
 const statusLabels = ['To Do', 'In Progress', 'Done']
 
@@ -27,7 +28,7 @@ export default function DashboardPage() {
         setRecentTasks(overview.tasks.slice(0, 6))
       } catch {
         if (!cancelled) {
-          setError('Could not load the dashboard. Start the API on port 5000 or check your connection.')
+          setError('Could not load the dashboard. Check that the backend API is reachable.')
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -62,7 +63,7 @@ export default function DashboardPage() {
       <div className="dashboard-header">
         <div>
           <h1>Dashboard</h1>
-          <p>Overview of everything you can see across your teams: totals, status mix, workload, and overdue work.</p>
+          <p className="page-lead">Track totals, status mix, workload, and overdue work across your teams.</p>
         </div>
         <Link to="/projects" className="button secondary">
           Open projects
@@ -88,7 +89,7 @@ export default function DashboardPage() {
 
       <div className="status-grid">
         {statusLabels.map((label) => (
-          <div key={label} className="status-card">
+          <div key={label} className={`status-card status-card-${label.replace(/\s+/g, '-').toLowerCase()}`}>
             <span>{label}</span>
             <strong>{statusCounts[label]}</strong>
           </div>
@@ -128,17 +129,18 @@ export default function DashboardPage() {
         ) : (
           <div className="task-list">
             {recentTasks.map((task) => (
-              <div key={task._id} className="task-card">
-                <div>
-                  <strong>{task.title}</strong>
-                  {task.description ? <p>{task.description}</p> : null}
+              <div key={task._id} className="task-card-modern task-card-compact">
+                <div className="task-card-body">
+                  <h3 className="task-card-title">{task.title}</h3>
+                  {task.description ? <p className="task-card-desc">{task.description}</p> : null}
                 </div>
-                <div className="task-meta">
-                  <span className="badge">{task.status}</span>
+                <div className="task-toolbar task-toolbar-compact">
+                  <span className={statusClass(task.status)}>{task.status}</span>
+                  <span className={priorityClass(task.priority)}>{task.priority}</span>
                   {task.dueDate ? (
-                    <small>{new Date(task.dueDate).toLocaleDateString()}</small>
+                    <span className="task-meta-item">{new Date(task.dueDate).toLocaleDateString()}</span>
                   ) : (
-                    <small className="muted">No due date</small>
+                    <span className="task-meta-item muted">No due date</span>
                   )}
                 </div>
               </div>

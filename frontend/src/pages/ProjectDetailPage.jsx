@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import { createTask, deleteTask, updateTask } from '../services/task.js'
 import {
   addProjectMember,
@@ -9,11 +9,11 @@ import {
   removeProjectMember,
 } from '../services/project.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import { priorityClass } from '../utils/taskUi.js'
 
 const statusOptions = ['To Do', 'In Progress', 'Done']
 const priorityOptions = ['Low', 'Medium', 'High']
 
-/** Requirement §5: Admin manages tasks & users; Member sees/updates assigned tasks only. Server sends `roleInProject`. */
 function isAssignmentAdmin(user, project) {
   if (!user || !project) return false
   if (project.roleInProject === 'admin') return true
@@ -340,25 +340,33 @@ export default function ProjectDetailPage() {
           ) : (
             <div className="task-list">
               {tasks.map((task) => (
-                <div key={task._id} className="task-card task-card-small">
-                  <div>
-                    <strong>{task.title}</strong>
-                    {task.description ? <p>{task.description}</p> : null}
-                    {task.assignee?.name || task.assignee?.email ? (
-                      <p className="muted small">Assigned to {task.assignee.name || task.assignee.email}</p>
-                    ) : (
-                      <p className="muted small">Unassigned</p>
-                    )}
-                    {task.dueDate ? (
-                      <span className="muted small">Due {new Date(task.dueDate).toLocaleDateString()}</span>
-                    ) : null}
+                <article key={task._id} className="task-card-modern">
+                  <div className="task-card-body">
+                    <h3 className="task-card-title">{task.title}</h3>
+                    {task.description ? <p className="task-card-desc">{task.description}</p> : null}
+                    <div className="task-card-meta-row">
+                      {task.assignee?.name || task.assignee?.email ? (
+                        <span className="task-meta-item">
+                          Assigned to {task.assignee.name || task.assignee.email}
+                        </span>
+                      ) : (
+                        <span className="task-meta-item muted">Unassigned</span>
+                      )}
+                      {task.dueDate ? (
+                        <span className="task-meta-item">
+                          Due {new Date(task.dueDate).toLocaleDateString()}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                  <div className="task-actions">
-                    <label className="select-inline">
-                      Status
+                  <div className="task-toolbar">
+                    <div className="task-toolbar-field">
+                      <span className="toolbar-label">Status</span>
                       <select
+                        className={`toolbar-select toolbar-select-${task.status.replace(/\s+/g, '-').toLowerCase()}`}
                         value={task.status}
                         onChange={(e) => handleUpdateStatus(task._id, e.target.value)}
+                        aria-label={`Status for ${task.title}`}
                       >
                         {statusOptions.map((option) => (
                           <option key={option} value={option}>
@@ -366,19 +374,19 @@ export default function ProjectDetailPage() {
                           </option>
                         ))}
                       </select>
-                    </label>
-                    <span className="badge">{task.priority}</span>
+                    </div>
+                    <span className={priorityClass(task.priority)}>{task.priority}</span>
                     {isManager ? (
                       <button
                         type="button"
-                        className="button ghost small-btn"
+                        className="button btn-delete small-btn"
                         onClick={() => requestDeleteTask(task)}
                       >
                         Delete
                       </button>
                     ) : null}
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}

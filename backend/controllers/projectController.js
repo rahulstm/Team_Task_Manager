@@ -1,5 +1,6 @@
 import { Project, ProjectMember, Task, User } from '../models/index.js';
 import { canAccessProject, canManageProject, getRoleInProject } from '../utils/projectAccess.js';
+import { send500 } from '../utils/errors.js';
 
 export const createProject = async (req, res) => {
   try {
@@ -13,7 +14,6 @@ export const createProject = async (req, res) => {
       dueDate: dueDate ? new Date(dueDate) : null,
     });
 
-    // Add owner as project member with admin role
     await ProjectMember.create({
       projectId: project._id,
       userId: req.user.id,
@@ -27,8 +27,7 @@ export const createProject = async (req, res) => {
       project: { ...project.toObject(), memberCount, roleInProject: 'admin' },
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error creating project', error: error.message });
+    send500(res, 'Could not create project', error);
   }
 };
 
@@ -56,8 +55,7 @@ export const getProjects = async (req, res) => {
       projects: projectsWithCounts,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error retrieving projects' });
+    send500(res, 'Could not load projects', error);
   }
 };
 
@@ -77,7 +75,6 @@ export const getProjectById = async (req, res) => {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    // Fetch members with user info
     const memberships = await ProjectMember.find({ projectId }).populate('userId', 'firstName lastName email');
     const members = memberships.map(m => ({
       _id: m.userId?._id,
@@ -95,8 +92,7 @@ export const getProjectById = async (req, res) => {
       project: { ...project.toObject(), members: membersPayload, roleInProject },
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error retrieving project' });
+    send500(res, 'Could not load project', error);
   }
 };
 
@@ -127,8 +123,7 @@ export const updateProject = async (req, res) => {
       project,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error updating project' });
+    send500(res, 'Could not update project', error);
   }
 };
 
@@ -146,19 +141,13 @@ export const deleteProject = async (req, res) => {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    // Delete related tasks
     await Task.deleteMany({ projectId });
-
-    // Delete project members
     await ProjectMember.deleteMany({ projectId });
-
-    // Delete project
     await Project.findByIdAndDelete(projectId);
 
     res.json({ message: 'Project deleted successfully' });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error deleting project' });
+    send500(res, 'Could not delete project', error);
   }
 };
 
@@ -177,7 +166,6 @@ export const addMember = async (req, res) => {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    // Check if user exists by email or userId
     let user;
     if (email) {
       user = await User.findOne({ email });
@@ -191,7 +179,6 @@ export const addMember = async (req, res) => {
 
     const targetUserId = user._id;
 
-    // Check if already a member
     const existingMember = await ProjectMember.findOne({
       projectId, userId: targetUserId
     });
@@ -211,8 +198,7 @@ export const addMember = async (req, res) => {
       member,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error adding member', error: error.message });
+    send500(res, 'Could not add member', error);
   }
 };
 
@@ -230,7 +216,6 @@ export const removeMember = async (req, res) => {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    // Cannot remove owner
     if (project.ownerId.toString() === userId) {
       return res.status(400).json({ message: 'Cannot remove project owner' });
     }
@@ -241,7 +226,6 @@ export const removeMember = async (req, res) => {
 
     res.json({ message: 'Member removed successfully' });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error removing member' });
+    send500(res, 'Could not remove member', error);
   }
 };

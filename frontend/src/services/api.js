@@ -1,15 +1,20 @@
 import axios from 'axios'
+import { getApiErrorMessage } from './apiErrors.js'
+
+function baseURL() {
+  const url = import.meta.env.VITE_API_URL?.trim()
+  if (url) return url.replace(/\/$/, '')
+  return '/api'
+}
 
 const api = axios.create({
-  baseURL: '/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  baseURL: baseURL(),
+  headers: { 'Content-Type': 'application/json' },
 })
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('task_manager_token')
-  if (token && config.headers) {
+  if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
@@ -18,13 +23,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response) {
-      console.error('API error:', error.response.status, error.response.data)
-    } else if (error.request) {
-      console.error('No response from server. Is the backend running?', error.request)
-    } else {
-      console.error('Request error:', error.message)
+    if (import.meta.env.DEV && error.response) {
+      console.error(error.response.status, error.config?.url, error.response.data)
     }
+    error.userMessage = getApiErrorMessage(error)
     return Promise.reject(error)
   },
 )

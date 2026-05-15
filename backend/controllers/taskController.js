@@ -1,5 +1,6 @@
 import { Task, Project, ProjectMember } from '../models/index.js';
 import { canAccessProject, canManageProject } from '../utils/projectAccess.js';
+import { send500 } from '../utils/errors.js';
 
 async function collectAccessibleTasks(userId, globalRole) {
   if (globalRole === 'admin') {
@@ -74,8 +75,7 @@ export const createTask = async (req, res) => {
       task,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error creating task', error: error.message });
+    send500(res, 'Could not create task', error);
   }
 };
 
@@ -121,8 +121,7 @@ export const getProjectTasks = async (req, res) => {
       tasks,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error retrieving tasks' });
+    send500(res, 'Could not load tasks', error);
   }
 };
 
@@ -185,8 +184,7 @@ export const updateTask = async (req, res) => {
       task: populated,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error updating task' });
+    send500(res, 'Could not update task', error);
   }
 };
 
@@ -215,8 +213,7 @@ export const deleteTask = async (req, res) => {
 
     res.json({ message: 'Task deleted successfully' });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error deleting task' });
+    send500(res, 'Could not delete task', error);
   }
 };
 
@@ -255,7 +252,6 @@ export const getTaskStats = async (req, res) => {
       tasksByUser,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error retrieving task stats' });
+    send500(res, 'Could not load dashboard stats', error);
   }
 };
