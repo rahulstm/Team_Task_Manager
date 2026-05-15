@@ -217,7 +217,7 @@ http://localhost:5173
 
 Authentication is handled using JWT tokens.
 
-After successful login/signup:
+After successful login:
 - Backend generates JWT token
 - Token is stored in browser storage
 - Protected routes verify token using middleware
@@ -254,8 +254,8 @@ POST /auth/signup
 
 ```json
 {
-  "firstName": "Rahul",
-  "lastName": "Kumar",
+  
+  "Full Name": "Rahul Kumar",
   "email": "rahul@gmail.com",
   "password": "123456"
 }
